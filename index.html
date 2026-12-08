@@ -6165,7 +6165,7 @@ function CoaEditor({rec,onSave,onCancel}){
   const lbl={fontSize:10,fontWeight:700,color:'var(--text3)',textTransform:'uppercase',marginBottom:2,display:'block'};
   const set=(k,v)=>setAn(p=>({...p,[k]:v}));
   const pot=an.potency||{};
-  const setPot=(k,v)=>setAn(p=>({...p,potency:{...(p.potency||{}),[k]:v}}));
+  const setPot=(k,v)=>setAn(p=>{const pt={...(p.potency_text||{})};const n=parseFloat(v);if(isFinite(n)&&n>0) pt[k]='';return{...p,potency:{...(p.potency||{}),[k]:v},potency_text:pt};});
   const cats=an.categories||{};
   const setCat=(k,f,v)=>setAn(p=>({...p,categories:{...(p.categories||{}),[k]:{...((p.categories||{})[k]||{}),[f]:v}}}));
   const setAnalyte=(k,i,f,v)=>setAn(p=>{const c=(p.categories||{})[k]||{};const a=(c.analytes||[]).map((x,j)=>j===i?{...x,[f]:v}:x);return{...p,categories:{...(p.categories||{}),[k]:{...c,analytes:a}}};});
@@ -6189,6 +6189,7 @@ function CoaEditor({rec,onSave,onCancel}){
       if(out.total_terpenes===''||out.total_terpenes==null) out.total_terpenes=null; else {const n=Number(out.total_terpenes);out.total_terpenes=isNaN(n)?out.total_terpenes:n;}
       Object.keys(out.categories||{}).forEach(k=>{const c=out.categories[k];if(c&&Array.isArray(c.analytes)) c.analytes=c.analytes.filter(a=>String(a.name||'').trim());});
       if(out.lab_license_number) out.lab_license_number=String(out.lab_license_number).trim().toUpperCase();
+      Object.keys(out.potency_text||{}).forEach(k=>{const n=parseFloat(out.potency[k]);if(isFinite(n)&&n>0&&/[A-Za-z]/.test(String(out.potency_text[k]||''))) out.potency_text[k]='';});
       out.manually_edited=true;out.edited_at=new Date().toISOString();
       await onSave(out);
     }catch(e){setErr(String(e.message||e).slice(0,160));}
@@ -6416,7 +6417,7 @@ function labelData(rec,tpl,licNumber){
     const p=parseFloat(pot[k]);
     const txt=String((an.potency_text&&an.potency_text[k])||'').trim();
     // Exact printed result containing letters (<LOQ, ND, ...) is carried over as-is; numbers become mg per serving/dose
-    if(/[A-Za-z]/.test(txt)) return {name:n,mg:txt,raw:true};
+    if(/[A-Za-z]/.test(txt)&&!(isFinite(p)&&p>0)) return {name:n,mg:txt,raw:true};
     const mg=(isFinite(p)&&p>0&&servings>0&&wt>0)?(p/100*wt*1000/servings).toFixed(2):'ND';
     return {name:n,mg};
   });
