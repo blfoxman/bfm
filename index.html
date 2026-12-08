@@ -6208,7 +6208,7 @@ function CoaEditor({rec,onSave,onCancel}){
       el('div',{style:{display:'flex',gap:8,flexWrap:'wrap'}},
         cell('Unit',txt(pot.unit,v=>setPot('unit',v)),'1 1 80px'),
         potKeys.map(pk=>el('div',{key:pk[0],style:{flex:'1 1 100px'}},el('label',{style:lbl},pk[1]),txt(pot[pk[0]],v=>setPot(pk[0],v))))),
-      el('div',{style:{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap',margin:'10px 0 6px'}},el('span',{style:{...lbl,margin:0}},'Printed result on COA (exact text used on labels, e.g. <LOQ or ND)'),
+      el('div',{style:{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap',margin:'10px 0 6px'}},el('span',{style:{...lbl,margin:0}},'Label override: leave as is to auto-calculate mg/serving from the % above; type a different value (e.g. 0.01, <LOQ, ND) to print it on the label exactly as typed'),
         el('button',{className:'btn b-ghost btn-sm',type:'button',onClick:()=>setAn(p=>{const t={...(p.potency_text||{})};potKeys.forEach(pk=>{const v=(p.potency||{})[pk[0]];if(pk[0]!=='total_cannabinoids'&&!t[pk[0]]&&(v===''||v==null||Number(v)===0)) t[pk[0]]='<LOQ';});return{...p,potency_text:t};})},'Fill empty ones with <LOQ')),
       el('div',{style:{display:'flex',gap:8,flexWrap:'wrap'}},
         potKeys.filter(pk=>pk[0]!=='total_cannabinoids').map(pk=>el('div',{key:'t'+pk[0],style:{flex:'1 1 100px'}},el('label',{style:lbl},pk[1]),txt((an.potency_text||{})[pk[0]],v=>setAn(p=>({...p,potency_text:{...(p.potency_text||{}),[pk[0]]:v}}))))))),
@@ -6418,6 +6418,9 @@ function labelData(rec,tpl,licNumber){
     const txt=String((an.potency_text&&an.potency_text[k])||'').trim();
     // Exact printed result containing letters (<LOQ, ND, ...) is carried over as-is; numbers become mg per serving/dose
     if(/[A-Za-z]/.test(txt)&&!(isFinite(p)&&p>0)) return {name:n,mg:txt,raw:true};
+    // A number typed in the "Printed result" box that differs from the potency % is a manual override: shown exactly as typed
+    const tn=parseFloat(txt);
+    if(txt&&isFinite(tn)&&/^[0-9.]+$/.test(txt)&&!(isFinite(p)&&Math.abs(tn-p)<1e-9)) return {name:n,mg:txt,raw:true};
     const mg=(isFinite(p)&&p>0&&servings>0&&wt>0)?(p/100*wt*1000/servings).toFixed(2):'ND';
     return {name:n,mg};
   });
